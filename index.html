@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MINI-SANTA: SLOP & DROP (v7.0 Final)</title>
+<title>MINI-SANTA: SLOP & DROP (v8.0 Fixed)</title>
 <style>
   html,body{margin:0;height:100%;background:#0b1030;display:flex;align-items:center;justify-content:center;overflow:hidden}
   canvas{width:min(100vw,177.78vh);aspect-ratio:16/9;touch-action:none;display:block;cursor:pointer}
@@ -172,6 +172,8 @@ function face(y,mood,iris){ const blink=(T%3.2)<.12;
     if(mood==='sleep'||mood==='happy'||blink){ g.strokeStyle='#0f172a'; g.lineWidth=3; g.beginPath(); g.arc(x,y+2,6,3.5,5.9); g.stroke(); }
     else { oval(x,y,7,8,iris?'#f3d9ff':'#fff',2); circ(x+1,y+1,4,iris||'#5a321d',0); circ(x+3,y-2,1.6,'#fff',0); }
     const k=mood==='angry'?6:mood==='shock'?-4:0; limb(x+d*7,y-13-k/2,x-d*5,y-12+k,'#6b4a35',2); } }
+
+// FIX: Mini-Santa now has a BARE BOY FACE (no white beard, no sideburns, no mustache); only full Santa keeps the beard.
 function santaX(x,y,s,o={}){ const {mini,mood='happy',arm,crutch,run=0,sit,boy}=o, sw=Math.sin(run)*14, br=Math.sin(T*3+x)*1.5;
   at(x,y,s,()=>{ g.fillStyle='rgba(15,23,42,.25)'; g.beginPath(); g.ellipse(0,0,40,8,0,0,7); g.fill();
     const red=boy?'#e8edff':'#d92b3a';
@@ -186,11 +188,20 @@ function santaX(x,y,s,o={}){ const {mini,mood='happy',arm,crutch,run=0,sit,boy}=
     if(crutch){ limb(-44,-34,-52,0,'#c9d1e0',4); limb(-56,-36,-34,-34,'#d92b3a',5); }
     at(0,br,1,()=>{ circ(0,-90,30,'#ffd2b0'); for(const d of [-1,1]) circ(d*30,-88,7,'#ffd2b0',2);
       if(boy||mini) poly('#8a4f2a',[[-31,-88],[-30,-112],[-8,-122],[4,-116],[18,-124],[31,-104],[30,-88],[18,-105],[2,-100],[-14,-108]]);
-      if(!boy){ if(!mini) for(const d of [-1,1]) circ(d*27,-98,10,'#fff',2);
-        for(const [a,b,r] of [[-23,-76,12],[23,-76,12],[-15,-63,14],[15,-63,14],[0,-56,15]]) circ(a,b,r,'#fff',2); oval(0,-68,21,13,'#fff',0); }
+      if(!boy && !mini){
+        for(const d of [-1,1]) circ(d*27,-98,10,'#fff',2);
+        for(const [a,b,r] of [[-23,-76,12],[23,-76,12],[-15,-63,14],[15,-63,14],[0,-56,15]]) circ(a,b,r,'#fff',2);
+        oval(0,-68,21,13,'#fff',0);
+      }
       face(-95,mood);
-      for(const d of [-1,1]){ g.globalAlpha=.55; circ(d*20,-83,6,'#ff7d8a',0); g.globalAlpha=1; if(!boy) oval(d*10,-77,12,6,'#fff',2); }
-      if(mood==='shock'||mood==='hurt') oval(0,boy?-76:-66,6,8,'#7a1f2e',2); else if(boy) oval(0,-77,6,3,'#7a1f2e',2);
+      for(const d of [-1,1]){ g.globalAlpha=.55; circ(d*20,-83,6,'#ff7d8a',0); g.globalAlpha=1; if(!boy && !mini) oval(d*10,-77,12,6,'#fff',2); }
+      if(mood==='shock'||mood==='hurt') oval(0,(boy||mini)?-75:-66,6,8,'#7a1f2e',2);
+      else if(boy||mini){
+        g.strokeStyle='#7a1f2e'; g.lineWidth=3; g.lineCap='round'; g.beginPath();
+        if(mood==='angry'){ g.moveTo(-7,-74); g.quadraticCurveTo(0,-78,7,-74); }
+        else { g.arc(0,-78,7,0.2,Math.PI-0.2); }
+        g.stroke();
+      }
       if(!boy){ circ(0,-84,6,'#ff9c8a',2); const w=Math.sin(T*5+x)*5;
         poly('#d92b3a',[[-31,-112],[-10,-146],[18,-148],[40+w,-118],[28,-112]]); box(-34,-119,68,14,'#fff',7); for(let k=-3;k<=3;k++) circ(k*10,-112,6,'#fff',2); circ(41+w,-115,11,'#fff'); for(let k=0;k<5;k++) circ(41+w+Math.cos(k*1.3)*10,-115+Math.sin(k*1.3)*10,4,'#fff',0);
         if(mini){ for(const d of [-1,1]) oval(14+d*9,-120,9,5,'#2e8b45',2); circ(14,-120,4,'#e63950',2); } } }); }); }
@@ -296,12 +307,10 @@ function drawTitle(){
     gift(cx+cw*0.8, cy+ch*0.82, '#c42032', 0.65);
   }, ()=>{ S.score=0; S.lives=3; S.combo=0; S.maxCombo=0; startCut('CUTSCENE_3'); });
 
-  // Soft ambient vignette & clean footer hint (no duplicate difficulty toggle here)
-  const vg=g.createRadialGradient(W/2,H/2,W*0.28,W/2,H/2,W*0.66);
-  vg.addColorStop(0,'rgba(11,16,48,0)'); vg.addColorStop(1,'rgba(11,16,48,0.42)');
-  g.fillStyle=vg; g.fillRect(0,0,W,H);
-  text('Press Space or Click to start  •  Esc / P to pause anytime',480,468,14,'#cbd5e1','center',false);
-  text('Choose difficulty inside Level 2 & Level 3',480,492,12,'#9ee7ff','center',false);
+  // FIX: Dark readable pill behind the title screen bottom hints so they never get lost over the houses
+  box(220, 444, 520, 66, 'rgba(9,13,36,0.86)', 16, 2);
+  text('Press Space or Click to start  •  Esc / P to pause anytime',480,466,14,'#fff','center',true);
+  text('Choose difficulty inside Level 2 & Level 3',480,492,12,'#9ee7ff','center',true);
 }
 
 /* ----- Cutscenes ----- */
@@ -334,8 +343,9 @@ const CUTS={
   {cap:'THE PURPLE-EYED MYSTERY!',sfx:'giggle',word:'HEE HEE!',say:[[20,36,420,'Those were my helpers! Their eyes turned purple and they went crazy! Go catch those reindeer!']],draw(t){ night(160);
      for(let i=0;i<3;i++) rider((i*170+t*70)%540-40,180,.45); santaX(120,224,.8,{mini:true,mood:'angry',arm:'cane'}); santaX(330,224,.82,{mood:'shock',arm:'point'}); }}]},
  CUTSCENE_2:{title:['CHAPTER 2:','NORTH POLE DEFENSE!'],next:()=>startLevel2(),p:[
+  // FIX: Moved "♫ JINGLE!" to (96, 86) so it never hides behind the speech bubble on the right
   {cap:'REINDEER RESCUED!',sfx:'lassoCatch',word:'JINGLE!',say:[[190,36,250,'All 5 reindeer secured! Hop in, Santa. Next stop, the North Pole!']],draw(){ night(170); for(let i=0;i<3;i++) deer(40+i*55,175+i*6,.55);
-     sled(370,205,.9,()=>santaX(0,-15,.7,{arm:'wave',crutch:true})); deer(245,215,.7); deer(185,222,.75); santaX(70,224,.8,{mini:true,mood:'angry',arm:'point',run:T*9}); fx('♫ JINGLE!',320,120,20,'#ffd75a'); }},
+     sled(370,205,.9,()=>santaX(0,-15,.7,{arm:'wave',crutch:true})); deer(245,215,.7); deer(185,222,.75); santaX(70,224,.8,{mini:true,mood:'angry',arm:'point',run:T*9}); fx('♫ JINGLE!',96,86,20,'#ffd75a'); }},
   {cap:'THE NORTH POLE!',sfx:'magicTransform',word:'WOW!',say:[[14,42,190,'There it is! The Magic Tree!']],draw(t){ night(165); aurora(); tree(335,200,.82); for(let i=0;i<3;i++) home(230+i*110,215,.45);
      const x=60+Math.min(t*25,70), y=200+Math.sin(T*4)*5; sled(x,y,.75,()=>{ santaX(-20,-15,.6,{}); santaX(25,-18,.5,{mini:true,arm:'wave'}); },-.12); fx('HEART STAR ➜',255,44,14,'#ffd75a'); }},
   {cap:'THE TREE UNDER ATTACK!',sfx:'giggle',word:'SWARM!!',say:[[10,160,150,'Uh-oh... they beat us here!']],draw(){ night(200); tree(230,222,1.05);
@@ -391,15 +401,19 @@ const THUMBS=[];
 function thumb(i){ let c=THUMBS[i]; if(!c){ c=THUMBS[i]=document.createElement('canvas'); c.width=708; c.height=360; c.q=c.getContext('2d'); }
   const key=cs.id+i; if(c.key!==key){ c.key=key; const main=g; c.q.setTransform(1.5,0,0,1.5,0,0); c.q.clearRect(0,0,472,240); g=c.q; try{ panel(i,6,6,1,9,false); } finally { g=main; } }
   const [x,y]=SLOT(i); g.drawImage(c,x-6,y-6,472,240); }
+// FIX: Cutscene title & SKIP/NEXT buttons cleanly separated so they never overlap each other
 function drawCutscene(){ const C=CUTS[cs.id]; g.fillStyle='#fdf6e3'; g.fillRect(-20,-20,1000,580);
-  g.font=`bold 24px ${FONT}`; const w=g.measureText(C.title[0]+' ').width; text(C.title[0],16,34,24,'#e23b3b','left'); text(C.title[1],16+w,34,24,'#2e9e5b','left');
+  g.font=`bold 24px ${FONT}`; const w=g.measureText(C.title[0]+' ').width;
+  text(C.title[0],16,34,24,'#e23b3b','left');
+  text(C.title[1],16+w,34,24,'#2e9e5b','left');
   for(let i=0;i<Math.min(cs.panel,4);i++) thumb(i);
   if(cs.panel<4){ g.fillStyle='rgba(15,23,42,.75)'; g.fillRect(-20,62,1000,500); const e=1-Math.pow(1-Math.min(1,cs.t*3),3), [sx,sy]=SLOT(cs.panel), k=1+e;
     panel(cs.panel,sx+(20-sx)*e,sy+(72-sy)*e,k,cs.t,true);
     if(cs.t>1.4){ g.globalAlpha=0.6+0.4*Math.sin(T*6); text('Click / Space ▶',850,516,15,'#ffd75a','center'); g.globalAlpha=1; }
   }
-  button(490,10,92,42,'SKIP',C.next,'#46356e',17);
-  button(590,10,108,42,cs.panel<3?'NEXT ▶':'PLAY ▶',nextPanel,'#2e7d52',17); }
+  button(724,10,98,42,'SKIP',C.next,'#46356e',17);
+  button(832,10,114,42,cs.panel<3?'NEXT ▶':'PLAY ▶',nextPanel,'#2e7d52',17);
+}
 
 /* ----- Level 1: REINDEER CHASE (REBALANCED 35s) ----- */
 let L;
@@ -468,14 +482,58 @@ function updateLevel1(dt){
   if(ready && !L.ready) SoundFX.lassoReady();
   L.ready=ready;
 }
+
+// FIX: Rich Level 1 background with lit houses, layered snow-capped pines, moving snow sliders/signposts, and rounded shaded rocks
+function drawBoulder(x,y){
+  shadow(x,y+2,38);
+  oval(x,y-22,36,24,'#525c75',3);
+  oval(x-9,y-28,21,14,'#6d7894',0);
+  oval(x+14,y-14,14,10,'#3f485e',0);
+  g.fillStyle='#f1f5f9';
+  g.beginPath(); g.ellipse(x-3,y-37,25,10,-0.08,0,Math.PI*2); g.fill();
+  g.strokeStyle='#0f172a'; g.lineWidth=2.5;
+  g.beginPath(); g.ellipse(x-3,y-37,25,10,-0.08,Math.PI,Math.PI*2); g.stroke();
+}
 function drawLevel1(){
   const sc=L.scroll, caught=L.phase==='freeze'||L.phase==='tumble';
-  sky(); pines(260,sc*.15,'#1d2257'); g.fillStyle='#dbe9ff'; g.fillRect(-20,245,1000,320);
+  sky();
+  // Distant rolling snowy hills
+  for(let i=0;i<5;i++){
+    const hx=((i*300 - sc*0.08)%1500+1500)%1500-200;
+    oval(hx,260,210,72,'#222c60',0);
+  }
+  // Far pine tree layer
+  pines(256,sc*.16,'#1d2257');
+  // Midground scrolling village houses with glowing windows & chimney smoke
+  for(let i=0;i<5;i++){
+    const hx=((i*260 - sc*0.26)%1300+1300)%1300-140;
+    home(hx,250,0.68+(i%2)*0.12);
+    circ(hx+18+Math.sin(T*3+i)*4,190-((T*24+i*11)%24),5,'rgba(255,255,255,0.45)',0);
+  }
+  // Foreground snow-capped pine trees
+  for(let i=0;i<9;i++){
+    const tx=((i*160 - sc*0.42)%1440+1440)%1440-120;
+    poly('#1b5e3c',[[tx,258],[tx+26,200],[tx+52,258]],2);
+    poly('#1f7a4a',[[tx+6,232],[tx+26,182],[tx+46,232]],2);
+    poly('#eaf3ff',[[tx+16,202],[tx+26,182],[tx+36,202]],0);
+  }
+  // Snow ground & scrolling lane dividers + moving snowdrifts/sliders
+  g.fillStyle='#dbe9ff'; g.fillRect(-20,245,1000,320);
   g.fillStyle='#b9ceee'; for(const y of [342,427]) for(let i=0;i<14;i++) g.fillRect(((i*80-sc)%1120+1120)%1120-80,y,45,5);
+  for(let i=0;i<6;i++){
+    const sx=((i*210 - sc*0.65)%1260+1260)%1260-80;
+    oval(sx,262,38,10,'rgba(255,255,255,0.85)',0);
+    if(i%2===0){
+      box(sx-4,242,8,20,'#7a4a2b',2,1.5);
+      box(sx-22,232,44,14,'#d92b3a',4,1.5);
+      text('POLE',sx,239,7.5,'#fff','center',false);
+    }
+  }
+
   const dx=L.phase==='tumble'?deerX()-Math.min(L.pt*100,180):deerX();
   for(let l=0;l<3;l++){
     const y=LANES[l];
-    L.rocks.filter(r=>r.lane===l).forEach(r=>{ poly('#6d7189',[[r.x-35,y],[r.x-28,y-35],[r.x-5,y-52],[r.x+26,y-40],[r.x+36,y]]); poly('#fff',[[r.x-22,y-38],[r.x-5,y-52],[r.x+18,y-43],[r.x,y-36]],0); });
+    L.rocks.filter(r=>r.lane===l).forEach(r=>drawBoulder(r.x,y));
     L.gifts.filter(p=>p.lane===l && !L.rocks.some(r=>r.lane===l&&Math.abs(r.x-p.x)<80)).forEach(p=>{ const h=y-38+Math.sin(T*8+p.x*.02)*4; box(p.x-17,h,34,30,p.gold?'#ffd75a':'#2e9e5b',5); box(p.x-4,h,8,30,p.gold?'#d92b3a':'#ffd75a',2,1); circ(p.x-7,h-4,6,p.gold?'#d92b3a':'#ffd75a',2); circ(p.x+7,h-4,6,p.gold?'#d92b3a':'#ffd75a',2); });
     if(L.deer===l) rider(dx,L.deerY,1,caught);
     if(L.lane===l && (L.inv<=0 || Math.floor(T*12)%2)){ hero(HERO_X,L.y+4,125,L.phase==='run'?T*9:0); }
@@ -500,7 +558,6 @@ function drawLevel1(){
   text(`SEC ${section()}/3`,126,34,18,'#fff','left');
   text(`DIST ${Math.round(L.dist)}m`,226,34,18,'#ffd75a','left');
   text(`SCORE ${S.score}`,358,34,18,'#7dffa0','left');
-  // Active status pills cleanly below HUD
   let px=14;
   if(L.shield){ box(px,64,116,26,'rgba(14,42,71,.9)',8,2); text('SHIELD ON',px+58,77,12,'#9ee7ff'); px+=124; }
   if(L.magnet>0){ box(px,64,126,26,'rgba(15,58,42,.9)',8,2); text(`MAGNET ${L.magnet.toFixed(1)}s`,px+63,77,12,'#7dffa0'); px+=134; }
@@ -519,11 +576,11 @@ function drawLevel1(){
   }
 }
 
-/* ===== BALANCED LEVEL 2 PACING & ECONOMY (ENDLESS SIEGE) ===== */
+/* ===== BALANCED LEVEL 2 PACING & ECONOMY (WITCH CAN BE DEFEATED) ===== */
 const DIFF={
-  easy:  {wl:16, hp:0.78, dps:0.88, coin:1.25, rate:0.95, witchHp:600,  name:'EASY'},
-  medium:{wl:15, hp:0.94, dps:1.05, coin:1.10, rate:1.10, witchHp:900,  name:'MEDIUM'},
-  hard:  {wl:14, hp:1.12, dps:1.24, coin:1.00, rate:1.28, witchHp:1250, name:'HARD'}
+  easy:  {wl:16, hp:0.78, dps:0.88, coin:1.25, rate:0.95, witchHp:420, name:'EASY'},
+  medium:{wl:15, hp:0.94, dps:1.05, coin:1.10, rate:1.10, witchHp:650, name:'MEDIUM'},
+  hard:  {wl:14, hp:1.12, dps:1.24, coin:1.00, rate:1.28, witchHp:920, name:'HARD'}
 };
 
 /* ===== JUICE ===== */
@@ -537,8 +594,8 @@ function village(){ sky(); aurora(); pines(470,T*8,'#1d2257'); for(let i=0;i<7;i
 function hud(msg){ box(14,12,600,44,'rgba(15,23,42,.88)',12,3); text('♥'.repeat(Math.max(0,S.lives)),30,35,26,'#ff5a6a','left'); text(msg,150,35,19,'#fff','left'); }
 function lost(retry){ if(M.phase!=='lose') return; buttons=buttons.slice(0,2); g.fillStyle='rgba(11,16,48,.8)'; g.fillRect(-20,-20,1000,580); text('OUCH! TRY AGAIN',480,210,64,'#ff5a6a'); button(380,290,200,66,'Retry',retry,'#d92b3a',30); }
 
-/* ===== LEVEL 2: NORTH POLE DEFENSE (ENDLESS SIEGE, DEFENSES ONLY) ===== */
-const COLS=4,ROWS=3,TS=72,GX=132,GY=208,DOORX=GX+COLS*TS/2;
+/* ===== LEVEL 2: NORTH POLE DEFENSE (ROOMIER LAYOUT & DEFEATABLE WITCH) ===== */
+const COLS=4,ROWS=3,TS=72,GX=86,GY=216,DOORX=350;
 const ST={
   norm:{hp:9,sp:50,dps:3.1},
   runner:{hp:6,sp:90,dps:2.8},
@@ -549,7 +606,7 @@ const ST={
   rage:{hp:18,sp:55,dps:6.4},
   boss:{hp:250,sp:24,dps:13.5}
 };
-const SZ={norm:.5,runner:.44,shield:.52,brute:.72,gold:.5,armor:.6,rage:.56,boss:1.05};
+const SZ={norm:.48,runner:.42,shield:.50,brute:.68,gold:.48,armor:.56,rage:.54,boss:0.98};
 const ITEMS={
   oven:['Cookie Oven',55,'Bakes coins'],
   cannon:['Candy Cannon',75,'Shoots goblins & witch'],
@@ -584,7 +641,7 @@ function startLevel2(){
     boss:false, spawn:0, helper:0, helped:false,
     horde:0, rush:0, freeze:0, ev:0,
     whp:dm.witchHp, wmax:dm.witchHp, ft:0, phase:'run',
-    wx:DOORX, wy:148
+    wx:DOORX, wy:98
   };
   SoundFX.lassoReady();
 }
@@ -613,7 +670,7 @@ function act2(r,c){
     if(count(M.arm)>=lim){ say2('LIMIT '+lim,x,y,'#9ee7ff'); return; }
     const k=buyCost(M.arm);
     if(M.coins<k){ say2('NEED $'+k,x,y,'#ff8a8a'); SoundFX.dodgeWhoosh(); return; }
-    M.coins-=k; M.grid[r][c]={type:M.arm,lv:1,cd:rnd(0,.6),ang:-1.57};
+    M.coins-=k; M.grid[r][c]={type:M.arm,lv:1,cd:rnd(0,.6),ang:-1.57,shots:0};
     SoundFX.gift(2); say2('-$'+k,x,y,'#fff');
     if(M.tut===1){ M.tut=2; M.arm='cannon'; }
     else if(M.tut===2){ M.tut=3; throwPot('norm'); throwPot('norm'); }
@@ -631,9 +688,8 @@ function act2(r,c){
 function tap2(x,y){
   if(M.phase==='horde'){ advanceHorde(); return; }
   if(M.phase!=='run'||M.tut===0) return;
-  // Note: Manual clicking/bonking the Witch is disabled so defenses must defeat her!
   if(Math.abs(x-DOORX)<64 && y>GY-92 && y<GY+8) return upgradeDoor();
-  if(x>680 && x<940){
+  if(x>696 && x<948){
     const i=Math.floor((y-102)/72);
     if(i>=0 && i<5 && y-102-i*72<66){
       if(i===4) upgradeDoor();
@@ -669,7 +725,7 @@ function pickType(w){
   for(const [k,v] of pool){ if((r-=v)<0) return k; }
   return 'norm';
 }
-function throwPot(type,quiet){ M.pots.push({x0:M.wx,y0:M.wy,x1:Math.max(80,Math.min(500,DOORX+rnd(-200,200))),y1:GY-26-rnd(0,36),t:0,type}); if(!quiet) SoundFX.snowballThrow(); }
+function throwPot(type,quiet){ M.pots.push({x0:M.wx,y0:M.wy,x1:Math.max(70,Math.min(620,DOORX+rnd(-220,220))),y1:GY-26-rnd(0,32),t:0,type}); if(!quiet) SoundFX.snowballThrow(); }
 function surprise(){
   const k=Math.floor(rnd(0,8));
   if(k===5) M.door.hp=Math.min(M.door.max,M.door.hp+M.door.max*0.35);
@@ -748,7 +804,6 @@ function update2(dt){
   if(M.phase==='horde'){ hordeStep(dt); return; }
   if(M.phase!=='run') return;
 
-  // Trigger Lost Swordsman cameo once when Witch is around 55% HP (or after 75s)
   if(!M.horde && M.tut>=4 && (M.whp<=M.wmax*0.55 || M.t>=75)){
     M.horde=1; M.phase='horde'; M.hStep=0; M.ht=0; M.gobs=[]; M.pots=[]; M.bul=[]; M.banner=0; SoundFX.cackle(); return;
   }
@@ -758,7 +813,8 @@ function update2(dt){
   if(M.tut>=4) M.t+=dt;
   M.gobs.forEach(o=>o.slow=M.freeze>0?.6:0);
   const D=M.door; D.shake=Math.max(0,D.shake-dt*4);
-  M.wx=DOORX+Math.sin(M.t*.65)*215; M.wy=148+Math.sin(M.t*1.9)*8;
+  // Witch flies higher and wider clear of the Door HUD
+  M.wx=DOORX+Math.sin(M.t*.65)*210; M.wy=98+Math.sin(M.t*1.9)*7;
   const dm=M.dm, w=M.wave;
 
   if(M.tut===3 && !M.gobs.length && !M.pots.length){
@@ -768,7 +824,6 @@ function update2(dt){
   else if(M.brk>0) M.brk-=dt;
   else {
     M.wt+=dt; M.spawn-=dt;
-    // Escalating endless siege until Witch HP reaches 0
     const esc = 1 + Math.min(M.t/180, 0.9);
     if(M.spawn<=0){
       M.spawn=Math.max(0.95, (2.35-w*.08))/ (dm.rate*esc) * rnd(.88,1.10);
@@ -795,7 +850,8 @@ function update2(dt){
       const st=ST[q.type];
       const gr=Math.min(M.wave-1,12)+.25*Math.max(0,M.wave-12);
       const hp=st.hp*(1+.13*gr)*(1+.025*gr)*M.dm.hp;
-      M.gobs.push({x:q.x1,y:q.y1,tx:DOORX+rnd(-120,120),ty:GY-14-rnd(0,22),hp,max:hp,type:q.type,sp:st.sp,dps:st.dps*M.dm.dps*(1+.03*gr),tier:1+Math.floor((M.wave-1)/3),slow:0,stun:.25});
+      // Spread goblin target positions across a wider front so they don't pile on one pixel
+      M.gobs.push({x:q.x1,y:q.y1,tx:DOORX+rnd(-170,170),ty:GY-12-rnd(0,26),hp,max:hp,type:q.type,sp:st.sp,dps:st.dps*M.dm.dps*(1+.03*gr),tier:1+Math.floor((M.wave-1)/3),slow:0,stun:.25});
       spawnSplash(q.x1,q.y1-20,'#c65cff',10,120); SoundFX.tone(300,700,.12,'triangle',.1);
     }
   }
@@ -809,14 +865,21 @@ function update2(dt){
       b.cd=2.3; const n=Math.round((5+2.5*b.lv)*M.dm.coin); M.coins+=n; say2('+$'+n,x,y-20); SoundFX.tone(1200,1500,.06,'triangle',.06);
     }
     if(b.type==='mender') D.hp=Math.min(D.max,D.hp+(2.2+1.25*b.lv)*dt);
+    // FIX: Candy Cannons now have extended range (440) and alternate every 2nd shot to hit the Witch even during continuous waves!
     if(b.type==='cannon'){
-      // Goblins first; when yard is clear or witch is close enough, fire at the Witch!
       let t=null, d=270;
-      M.gobs.forEach(o=>{ const q=Math.hypot(o.x-x,o.y-30-y); if(q<d){ d=q; t=o; } });
-      if(!t && M.tut>=4 && Math.hypot(M.wx-x,M.wy+15-y)<340) t={x:M.wx,y:M.wy+40,w:true};
+      const wDist = Math.hypot(M.wx-x, M.wy+15-y);
+      const wantWitch = M.tut>=4 && wDist<440 && (((b.shots||0)%2===1) || !M.gobs.length);
+      if(wantWitch){
+        t={x:M.wx,y:M.wy+40,w:true};
+      } else {
+        M.gobs.forEach(o=>{ const q=Math.hypot(o.x-x,o.y-30-y); if(q<d){ d=q; t=o; } });
+        if(!t && M.tut>=4 && wDist<440) t={x:M.wx,y:M.wy+40,w:true};
+      }
       if(t){
         b.ang=Math.atan2(t.y-30-y,t.x-x);
         if(b.cd<=0){
+          b.shots=(b.shots||0)+1;
           b.cd=0.92/(.85+.24*b.lv);
           M.bul.push({x:x+Math.cos(b.ang)*30,y:y+Math.sin(b.ang)*30,vx:Math.cos(b.ang)*590,vy:Math.sin(b.ang)*590,dmg:2.4+1.25*b.lv,w:t.w});
           SoundFX.snowballThrow();
@@ -830,6 +893,19 @@ function update2(dt){
         o.hp-=(o.type==='armor'?2.8:0.55)*b.lv*dt;
       }
     });
+  }
+
+  // Soft separation steering so goblins don't stack directly on top of each other
+  for(let i=0;i<M.gobs.length;i++){
+    for(let j=i+1;j<M.gobs.length;j++){
+      const a=M.gobs[i], b=M.gobs[j];
+      const dx=a.x-b.x, dy=a.y-b.y, dist=Math.hypot(dx,dy);
+      if(dist>0 && dist<28){
+        const push=(28-dist)*0.5*dt*5;
+        a.x+=(dx/dist)*push; b.x-=(dx/dist)*push;
+        a.y+=(dy/dist)*push*0.35; b.y-=(dy/dist)*push*0.35;
+      }
+    }
   }
 
   if(!M.helped && M.t>=55){
@@ -853,7 +929,7 @@ function update2(dt){
   for(const u of M.bul){
     if(u.w){
       const a=Math.atan2(M.wy+10-u.y,M.wx-u.x); u.vx=Math.cos(a)*590; u.vy=Math.sin(a)*590;
-      if(Math.hypot(M.wx-u.x,M.wy+10-u.y)<34){
+      if(Math.hypot(M.wx-u.x,M.wy+10-u.y)<36){
         hurtWitch(u.dmg);
         u.dead=true; spawnSplash(u.x,u.y,'#c65cff',7,100); SoundFX.tone(700,200,.07,'square',.06); continue;
       }
@@ -898,7 +974,6 @@ function item(b,x,y,alpha=1){ g.globalAlpha=alpha; const t=b.type, lv=b.lv||1;
   if(t==='fan'){ oval(0,13,25,10,'#5b6a82'); circ(0,0,25,'#9ad4f0',3); at(0,0,1,()=>{ for(let k=0;k<3+lv;k++) at(0,0,1,()=>poly(lv>2?'#7ab8ff':'#e9f7ff',[[0,0],[9,-22-lv*2],[-9,-22-lv*2]],2),k*6.283/(3+lv)); },T*(5+lv)); circ(0,0,7,'#fff',2); }
   }); g.globalAlpha=1; }
 
-// Door frame drawn behind goblins
 function drawDoorBody(){
   const D=M.door, sx=D.shake>0?rnd(-2,2)*D.shake:0, x=DOORX+sx;
   box(x-54,GY-74,108,78,'#4a2f20',14,4); box(x-46,GY-66,92,70,'#7a4a2b',12,4);
@@ -908,7 +983,6 @@ function drawDoorBody(){
   if(D.hp<D.max*.5){ g.strokeStyle='#0f172a'; g.lineWidth=3; g.beginPath(); g.moveTo(x-10,GY-64); g.lineTo(x,GY-40); g.lineTo(x-12,GY-24); g.lineTo(x+6,GY-4); g.stroke(); }
 }
 
-// Door HP HUD drawn in FOREGROUND on top of all goblins so it is NEVER hidden
 function drawDoorHUD(){
   const D=M.door, x=DOORX;
   box(x-68,GY-108,136,34,'rgba(9,13,36,.92)',9,2);
@@ -928,7 +1002,6 @@ function draw2(){
   const rg=g.createLinearGradient(0,GY,0,H); rg.addColorStop(0,'#2a1c2e'); rg.addColorStop(1,'#1a1322'); g.fillStyle=rg; g.fillRect(0,GY,W,H-GY);
   g.drawImage(dots('sky',960,240,14,3,'rgba(255,255,255,.08)'),0,GY);
 
-  // Defense grid
   box(GX-10,GY-10,COLS*TS+20,ROWS*TS+20,'#4a2f20',16,4);
   for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
     const [x,y]=tileXY(r,c), b=M.grid[r][c];
@@ -937,10 +1010,8 @@ function draw2(){
       g.strokeStyle=b.lv>=4?'#ffd75a':'#6fe08a'; g.lineWidth=2;
       g.beginPath(); g.roundRect(x-TS/2+4,y-TS/2+4,TS-8,TS-8,7); g.stroke();
       item(b,x,y);
-      // Level badge & stars
       box(x-TS/2+5,y-TS/2+5,28,15,'rgba(9,13,36,.88)',5,1);
       text(b.lv>=4?'MAX':'Lv'+b.lv,x-TS/2+19,y-TS/2+13,9,b.lv>=4?'#ffd75a':'#9ee7ff','center',false);
-      // Clear upgrade cost pill on every upgradable tower
       if(b.lv<4){
         const cost=upCost(b), can=M.coins>=cost;
         box(x-30,y+16,60,16,can?'rgba(46,125,82,.95)':'rgba(30,41,59,.92)',6,1.5);
@@ -961,27 +1032,27 @@ function draw2(){
   const sel=M.grid[M.cy][M.cx];
   if(sel){
     const cost=sel.lv<4?upCost(sel):0, can=sel.lv<4 && M.coins>=cost;
-    box(14,444,640,84,'rgba(15,23,42,.95)',14,3);
-    item(sel,54,484,1);
-    text(`${ITEMS[sel.type][0]}  (Lv ${sel.lv}${sel.lv>=4?' MAX':''})`,96,464,16,'#ffd75a','left');
-    text(sel.lv<4?towerStatLine(sel):'Fully upgraded!',96,488,13,'#e2e8f0','left',false);
-    text(sel.lv<4?'Tap tower or click UPGRADE':'Great defense!',96,510,11,'#9ee7ff','left',false);
+    box(14,450,664,78,'rgba(15,23,42,.95)',14,3);
+    item(sel,54,488,0.95);
+    text(`${ITEMS[sel.type][0]}  (Lv ${sel.lv}${sel.lv>=4?' MAX':''})`,96,468,16,'#ffd75a','left');
+    text(sel.lv<4?towerStatLine(sel):'Fully upgraded!',96,492,13,'#e2e8f0','left',false);
+    text(sel.lv<4?'Tap tower or click UPGRADE':'Great defense!',96,512,11,'#9ee7ff','left',false);
     if(sel.lv<4){
-      button(466,462,174,48,`UPGRADE $${cost}`,()=>act2(M.cy,M.cx),can?'#2e7d52':'#475569',15);
+      button(486,465,174,48,`UPGRADE $${cost}`,()=>act2(M.cy,M.cx),can?'#2e7d52':'#475569',15);
     }
   } else {
     const cost=buyCost(M.arm), can=M.coins>=cost;
-    box(14,444,640,84,'rgba(15,23,42,.92)',14,2);
-    item({type:M.arm,lv:1},54,484,0.9);
-    text(`Build ${ITEMS[M.arm][0]}  —  $${cost}`,96,468,16,can?'#7dffa0':'#ff8a8a','left');
-    text('Tap any empty tile to build • Tap any built tower to inspect/upgrade',96,496,12,'#cbd5e1','left',false);
+    box(14,450,664,78,'rgba(15,23,42,.92)',14,2);
+    item({type:M.arm,lv:1},54,488,0.85);
+    text(`Build ${ITEMS[M.arm][0]}  —  $${cost}`,96,472,16,can?'#7dffa0':'#ff8a8a','left');
+    text('Tap any empty tile to build • Tap any built tower to inspect/upgrade',96,498,12,'#cbd5e1','left',false);
   }
 
   drawDoorBody();
   if(M.phase!=='flee'){
     const h=(M.whp/M.wmax)*100;
-    glow(M.wx,M.wy-20,110,'198,92,255');
-    at(M.wx,M.wy+50,1,()=>witch(0,0,.42,h<50?'shock':'angry'),h<25?Math.sin(T*14)*.2:0);
+    glow(M.wx,M.wy-10,100,'198,92,255');
+    at(M.wx,M.wy+40,1,()=>witch(0,0,.38,h<50?'shock':'angry'),h<25?Math.sin(T*14)*.2:0);
     if(h<66) for(let i=0;i<(h<33?7:3);i++){ const k=(T+i/7)%1; circ(M.wx-20+Math.sin(i*5)*25,M.wy+10-k*50,4+k*9,'rgba(90,100,120,.6)',0); }
     if(h<33) burst(M.wx+Math.sin(T*9)*30,M.wy,10,'#ffd75a');
   }
@@ -998,7 +1069,6 @@ function draw2(){
     if(o.tier>1||o.type==='boss') text(o.type==='boss'?'BOSS':'Lv'+o.tier,o.x,hy-9,12,'#ffd75a');
   }
 
-  // FOREGROUND Door HP bar so goblins NEVER cover it
   drawDoorHUD();
 
   M.falls.forEach(f=>{ g.globalAlpha=1-f.t/.8; gob(f.x,f.y,.5,{up:true,rot:f.a}); g.globalAlpha=1; });
@@ -1007,15 +1077,14 @@ function draw2(){
   M.fx.forEach(f=>{ g.globalAlpha=1-f.t; text(f.msg,f.x,f.y-f.t*40,19,f.c); g.globalAlpha=1; });
 
   // Clean non-overlapping top HUD
-  box(14,10,640,46,'rgba(15,23,42,.92)',14,2);
+  box(14,10,664,46,'rgba(15,23,42,.92)',14,2);
   circ(40,33,15,'#ffc933',3); text('$',40,34,17,'#8a5a00','center',false);
   text(Math.floor(M.coins),64,34,26,'#ffd75a','left');
   text('♥'.repeat(Math.max(0,S.lives)),164,34,21,'#ff5a6a','left');
   text('Siege Lv'+M.wave,252,34,18,'#fff','left');
-  text('Score '+S.score,428,34,18,'#fff','left');
-  text(M.dm.name,590,34,13,'#ffd75a','left');
+  text('Score '+S.score,438,34,18,'#fff','left');
+  text(M.dm.name,606,34,13,'#ffd75a','left');
 
-  // Witch HP bar cleanly under HUD
   if(M.tut>=4 && M.phase==='run'){
     const pct=Math.max(0,M.whp/M.wmax);
     box(14,62,330,22,'#0f172a',8,2);
@@ -1023,35 +1092,36 @@ function draw2(){
     text(`WITCH HP  ${Math.ceil(M.whp)}/${M.wmax} (${Math.round(pct*100)}%)`,179,73,11.5,'#fff');
   }
   if(M.banner>0 && M.tut>=4){
-    box(356,62,298,26,'rgba(11,16,48,.92)',8,2);
-    text(M.bannerText||(S.chaosModifier||'DEFEND THE DOOR!'),505,75,11.5,'#ffd75a');
+    box(356,62,322,26,'rgba(11,16,48,.92)',8,2);
+    text(M.bannerText||(S.chaosModifier||'DEFEND THE DOOR!'),517,75,11.5,'#ffd75a');
   }
 
-  // Right Shop Panel
-  box(668,70,284,404,'rgba(15,23,42,.92)',16,3);
-  text('SANTA\'S WORKSHOP',810,86,19,'#ffd75a');
+  // Right Shop Panel — pushed right to give the yard more room
+  box(696,70,252,404,'rgba(15,23,42,.92)',16,3);
+  text('SANTA\'S WORKSHOP',822,86,18,'#ffd75a');
   ORDER.forEach((k,i)=>{
     const y=102+i*72, it=ITEMS[k];
-    box(680,y,260,66,M.arm===k?'#2e7d52':'#2a3245',12,3);
-    item({type:k,lv:1,ang:-1.57,cd:0},722,y+33,1);
-    text(it[0],762,y+18,15,'#fff','left');
-    text(it[2],762,y+37,11.5,'#cbd5e1','left',false);
-    circ(770,y+53,7,'#ffc933',2);
-    text(buyCost(k),783,y+53,14,M.coins>=buyCost(k)?'#ffd75a':'#ff8a8a','left');
-    text(i+1,925,y+12,13,'#9ee7ff');
+    box(706,y,232,66,M.arm===k?'#2e7d52':'#2a3245',12,3);
+    item({type:k,lv:1,ang:-1.57,cd:0},742,y+33,0.92);
+    text(it[0],776,y+18,14,'#fff','left');
+    text(it[2],776,y+37,10.5,'#cbd5e1','left',false);
+    circ(784,y+53,7,'#ffc933',2);
+    text(buyCost(k),797,y+53,13,M.coins>=buyCost(k)?'#ffd75a':'#ff8a8a','left');
+    text(i+1,924,y+12,13,'#9ee7ff');
   });
   {
     const y=390, can=M.door.lv<6 && M.coins>=doorCost(M.door.lv);
-    box(680,y,260,66,can?'#b8852a':'#2a3245',12,3);
-    box(700,y+12,34,42,'#7a4a2b',6,3);
-    text('Reinforce Door',762,y+18,15,'#fff','left');
-    text(M.door.lv>=6?'Max level':'Level '+M.door.lv+' > '+(M.door.lv+1),762,y+37,12,'#cbd5e1','left',false);
-    if(M.door.lv<6){ circ(770,y+53,7,'#ffc933',2); text(doorCost(M.door.lv),783,y+53,14,can?'#ffd75a':'#ff8a8a','left'); }
-    text('5',925,y+12,13,'#9ee7ff');
+    box(706,y,232,66,can?'#b8852a':'#2a3245',12,3);
+    box(722,y+12,32,42,'#7a4a2b',6,3);
+    text('Reinforce Door',776,y+18,14,'#fff','left');
+    text(M.door.lv>=6?'Max level':'Level '+M.door.lv+' > '+(M.door.lv+1),776,y+37,11,'#cbd5e1','left',false);
+    if(M.door.lv<6){ circ(784,y+53,7,'#ffc933',2); text(doorCost(M.door.lv),797,y+53,13,can?'#ffd75a':'#ff8a8a','left'); }
+    text('5',924,y+12,13,'#9ee7ff');
   }
-  hero(730,540,95,T*3);
-  text('Cannons hit the Witch!',852,498,12.5,'#ffd75a');
-  text('Upgrade towers to survive',852,516,12,'#9ee7ff',undefined,false);
+  // Mini-Santa positioned cleanly left of the shop panel so he never overlaps it
+  hero(626,442,80,T*3);
+  text('Cannons hit the Witch!',822,494,12,'#ffd75a');
+  text('Upgrade towers to survive',822,512,11,'#9ee7ff',undefined,false);
 
   if(M.tut===0){
     box(180,115,600,320,'#14213d',20,5);
@@ -1068,7 +1138,7 @@ function draw2(){
     text(['Tap a glowing slot to build your Cookie Oven','Now tap another slot to build a Candy Cannon','Practice: your cannon takes on two goblins'][M.tut-1],340,90,18,'#ffd75a');
     if(M.tut<3){
       g.strokeStyle='#ffd75a'; g.lineWidth=4+Math.sin(T*8)*2;
-      g.beginPath(); g.roundRect(676,M.tut===1?98:170,268,74,14); g.stroke();
+      g.beginPath(); g.roundRect(702,M.tut===1?98:170,240,74,14); g.stroke();
       g.beginPath(); g.roundRect(GX-8,GY-8,COLS*TS+16,ROWS*TS+16,14); g.stroke();
     }
   }
@@ -1155,13 +1225,13 @@ function penguin(x,y,s){ const f=Math.sin(T*16+x)*14; at(x,y,s,()=>{ shadow(0,0,
   oval(0,-42,30,40,'#24324f'); oval(0,-34,20,29,'#fff',0); face(-64,'happy'); poly('#ffb52e',[[-9,-56],[9,-56],[0,-44]]); limb(-22,-58,20,-22,'#8b5a2b',4); box(10,-30,24,18,'#d9a441',4);
   box(-24,-92,48,16,'#2f6fd0',7); box(-6,-88,12,7,'#ffd75a',2,1); }); }
 
-/* ===== LEVEL 3: SILENT NIGHT ===== */
+/* ===== LEVEL 3: SILENT NIGHT (DETAILED FURNITURE & BETTER BED) ===== */
 const L3D={easy:{wake:.85,look:1.5,nap:4.2,creaks:4,dog:28,lives:4},medium:{wake:1.0,look:1.8,nap:3.6,creaks:6,dog:52,lives:4},hard:{wake:1.35,look:2.3,nap:2.6,creaks:9,dog:78,lives:3}};
 const BED=[400,250,160,110];
 const HOUSES=[
-  {who:'DAD',c:'#3b4a78',spot:[870,150],f:[[210,165,70,185],[340,420,160,55],[640,280,170,65]]},
-  {who:'GRANDMA',c:'#5a3f6b',spot:[90,150],f:[[175,260,155,60],[630,145,65,175],[300,415,90,75],[560,390,120,55]]},
-  {who:'LITTLE KID',c:'#2f6355',spot:[870,470],f:[[240,125,65,155],[240,395,180,55],[655,230,65,175],[430,130,120,50]]}
+  {who:'DAD',c:'#2e3a59',spot:[870,150],f:[[210,165,70,185],[340,420,160,55],[640,280,170,65]]},
+  {who:'GRANDMA',c:'#453252',spot:[90,150],f:[[175,260,155,60],[630,145,65,175],[300,415,90,75],[560,390,120,55]]},
+  {who:'LITTLE KID',c:'#244d43',spot:[870,470],f:[[240,125,65,155],[240,395,180,55],[655,230,65,175],[430,130,120,50]]}
 ];
 const inBox=(x,y,[a,b,w,h],p=0)=>x>a-p&&x<a+w+p&&y>b-p&&y<b+h+p;
 const free=(x,y)=>x>50&&x<910&&y>125&&y<505&&![BED,...HOUSES[M.house].f].some(r=>inBox(x,y,r,16));
@@ -1218,20 +1288,63 @@ function update3(dt){ if(M.phase!=='run'||M.intro) return; const d=L3D[S.difficu
     else { hit('NEXT HOUSE!',480,200); enterHouse(); }
   }
 }
-function draw3(){ const h=HOUSES[M.house], look=M.state==='look'; g.fillStyle=h.c; g.fillRect(-20,-20,1000,580); box(30,112,900,412,'#7a5236',14,5);
-  oval(480,315,340,130,'rgba(180,60,70,.28)',0);
-  g.strokeStyle='rgba(15,23,42,.22)'; g.lineWidth=2; for(let y=148;y<515;y+=44){ g.beginPath(); g.moveTo(35,y); g.lineTo(925,y); g.stroke(); }
+
+// FIX: Real cozy furniture (bookshelves, dressers, sofas) instead of plain purple blocks
+function drawFurniture(x,y,w,q,idx){
+  box(x+5,y+7,w,q,'rgba(15,23,42,.38)',10,0);
+  if(q>w){ // Vertical tall wooden bookshelf / dresser
+    box(x,y,w,q,'#6b4226',8,3);
+    box(x+6,y+6,w-12,q-12,'#8c5832',5,2);
+    const cols=['#c42032','#2e9e5b','#2f6fd0','#ffd75a','#a855f7'];
+    for(let sy=y+20; sy<y+q-16; sy+=28){
+      box(x+6,sy,w-12,5,'#4a2c18',2,1);
+      for(let bx=x+10; bx<x+w-18; bx+=12){
+        box(bx,sy-13,8,13,cols[(bx+sy+idx)%cols.length],1,1);
+      }
+    }
+  } else { // Horizontal cozy sofa / credenza
+    box(x,y,w,q,'#5c3820',10,3);
+    box(x+4,y+4,w-8,q-14,'#b8453a',8,2);
+    const cushions=Math.max(2,Math.round(w/52)), cw=(w-16)/cushions;
+    for(let i=0;i<cushions;i++){
+      box(x+8+i*cw+1,y+12,cw-2,q-24,'#d95b4c',6,1.5);
+    }
+    // Armrests
+    box(x+2,y+8,12,q-16,'#7a4a2b',5,2);
+    box(x+w-14,y+8,12,q-16,'#7a4a2b',5,2);
+  }
+}
+
+function draw3(){ const h=HOUSES[M.house], look=M.state==='look';
+  g.fillStyle=h.c; g.fillRect(-20,-20,1000,580);
+  // Roof/room border cleanly below HUD buttons so the roof is never behind the button
+  box(26,118,908,408,'#7a5236',14,5);
+  box(34,126,892,392,'#8b5e3c',10,0);
+  oval(480,315,340,130,'rgba(180,60,70,.32)',0);
+  g.strokeStyle='rgba(15,23,42,.2)'; g.lineWidth=2; for(let y=156;y<515;y+=44){ g.beginPath(); g.moveTo(35,y); g.lineTo(925,y); g.stroke(); }
   if(look) glow(480,285,260,'255,90,106');
   M.creaks.forEach(([x,y])=>{ box(x-28,y-10,56,20,'#b8453a',4,2); text('~',x,y,14,'#ffd75a'); });
-  h.f.forEach(([x,y,w,q])=>{ box(x+4,y+6,w,q,'rgba(15,23,42,.35)',10,0); box(x,y,w,q,'#46356e',10,4); box(x+8,y+8,w-16,14,'#8b6fc0',5,2); box(x+12,y+q-18,w-24,10,'#3b2a5a',4,1); });
-  box(BED[0]-4,BED[1]-4,BED[2]+8,BED[3]+8,'#5a3520',20,4);
-  box(...BED,'#dbe9ff',18,4); box(410,262,48,86,'#fff',12,3);
+  h.f.forEach(([x,y,w,q],idx)=>drawFurniture(x,y,w,q,idx));
+
+  // Cozy wooden bed with headboard, pillows, quilt, and tucked-in sleeper (no floating rectangle head)
+  box(BED[0]-8,BED[1]-8,BED[2]+16,BED[3]+16,'#4a2c18',16,4);
+  box(BED[0]-12,BED[1]-4,18,BED[3]+8,'#6b3b22',8,3); // Headboard
+  box(...BED,'#f1f5f9',12,3); // Mattress
+  oval(426,282,16,22,'#fff',2); oval(426,328,16,22,'#fff',2); // Pillows
   const br=Math.sin(T*2.5)*3;
-  box(498,255-br/2,58,100+br,'#c0452f',12,3);
-  circ(478,286,30,'#ffd2b0',3);
-  poly('#fff',[[452,272],[478,254],[502,272]],2);
-  for(const e of [-10,10]){ if(look){ circ(478+e,282,6,'#fff',2); circ(478+e,282,3,'#0f172a',0); } else { g.strokeStyle='#0f172a'; g.lineWidth=3; g.beginPath(); g.arc(478+e,283,5,.1,3.0); g.stroke(); } }
+  // Tucked shoulders & quilt
+  oval(452,305,22,28,'#e2e8f0',2);
+  box(462,253-br/2,96,104+br,'#c0452f',12,3);
+  box(462,253-br/2,20,104+br,'#f1f5f9',6,2); // Folded sheet top
+  // Sleeper head resting naturally on pillow
+  circ(446,305,24,'#ffd2b0',3);
+  poly('#8a4f2a',[[424,296],[434,280],[458,284],[464,296],[450,290],[434,296]],1.5);
+  for(const e of [-8,8]){
+    if(look){ circ(446+e,303,5.5,'#fff',2); circ(446+e,303,2.8,'#0f172a',0); }
+    else { g.strokeStyle='#0f172a'; g.lineWidth=2.8; g.beginPath(); g.arc(446+e,304,4.5,.1,3.0); g.stroke(); }
+  }
   text(look?'!!!':M.state==='stir'?'Mmh...?':'Z z z',480,224+Math.sin(T*3)*4,28,look?'#ff5a6a':'#ffd75a');
+
   const [sx,sy]=h.spot;
   if(M.carry){ glow(sx,sy,55,'125,255,160'); text('PUT GIFT HERE',sx,sy+38,13); text('▼',sx,sy-38+Math.sin(T*6)*6,20,'#ffd75a'); }
   else { gift(sx,sy+12,'#c42032'); glow(70,480,55,'125,255,160'); text('▼',70,432+Math.sin(T*6)*6,20,'#7dffa0'); }
@@ -1280,8 +1393,8 @@ function draw3(){ const h=HOUSES[M.house], look=M.state==='look'; g.fillStyle=h.
   box(320,72,300,18,'#0f172a',8,2);
   box(320,72,Math.max(1,M.noise*3),18,M.noise>65?'#ff5a6a':'#7dffa0',8,0);
   text(`NOISE ${Math.round(M.noise)}%`,256,81,13,'#fff');
-  button(744,480,180,42,M.sneak?'Stand up':'Crouch (C)',()=>M.sneak=!M.sneak,'#46356e',16);
-  button(552,480,180,42,'Toss cookie x'+M.ammo,toss,'#8b5a2b',15);
+  button(744,474,180,42,M.sneak?'Stand up':'Crouch (C)',()=>M.sneak=!M.sneak,'#46356e',16);
+  button(552,474,180,42,'Toss cookie x'+M.ammo,toss,'#8b5a2b',15);
 
   if(M.intro){
     buttons.length=2; box(160,108,640,384,'#fff',24); santaX(225,455,.8,{crutch:true});
@@ -1412,7 +1525,8 @@ function frame(now){
   if(S.paused){
     buttons=[];
     drawPauseMenu();
-  } else {
+  } else if(!CUTS[S.currentScreen]){
+    // Hide top-right global buttons during cutscenes so they never collide with SKIP / NEXT
     button(822,12,124,42,S.soundEnabled?'Sound ON':'Sound OFF',()=>{ S.soundEnabled=!S.soundEnabled; SoundFX.click(); },'#46356e',17);
     if(S.currentScreen!=='TITLE' && S.currentScreen!=='VICTORY'){
       button(708,12,106,42,'|| PAUSE',togglePause,'#2a3245',16);
